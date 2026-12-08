@@ -55,7 +55,7 @@ Course project for **CS1763 Natural Language Processing**, Al-Baha University (P
 | **Unigram (same settings)** | single words | Exactly the bigram settings below. Only the n-gram range differs (one-change experiment) |
 | **Bigram (delivered)** | single words + word pairs | `CountVectorizer(ngram_range=(1, 2), binary=True)`, `MultinomialNB(alpha=1.0)` |
 
-* The bigram settings were chosen in `bigram_model.ipynb` with **5-fold cross-validation on the training data only**, from a grid of 36 settings (`min_df`, stop words, binary vs. counts, `alpha`). See `data/bigram_experiment_results.csv`.
+* The bigram settings were chosen in `bigram_model.ipynb` with **5-fold cross-validation on the training data only**, from a grid of 36 settings (`min_df`, stop words, binary vs. counts, `alpha`). See `data/bigram_experiment_results.csv`. Because `alpha = 1.0` is the largest value in that grid, the notebook also checks larger values on the training data (1.5: 87.00%, 2.0: 86.06% CV accuracy). The differences are smaller than the spread between folds (standard deviation 1.0 to 1.6 points), so the setting was kept.
 * The **test set was used only for the final scores**. No setting was chosen by looking at test results.
 * The two delivered models differ in more than the n-gram range (counting and smoothing too). The **same settings** unigram model removes those differences, so its gap to the bigram model measures the effect of bigram features alone.
 
