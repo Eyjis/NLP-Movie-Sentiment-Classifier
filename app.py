@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 
 import joblib
 import numpy as np
@@ -26,7 +27,14 @@ def load_models(paths):
                 f"Model file not found: {path}\n"
                 "Ensure unigram_model.pkl and bigram_model.pkl are placed inside models/."
             )
-        models[name] = joblib.load(path)
+        try:
+            models[name] = joblib.load(path)
+        except Exception as err:  # damaged file or incompatible library version
+            raise RuntimeError(
+                f"Could not load {path} ({type(err).__name__}: {err}).\n"
+                "Download the file again from the repository and install the pinned libraries "
+                "with: pip install -r requirements.txt"
+            ) from err
     return models
 
 
@@ -112,6 +120,11 @@ def main():
     )
     args = parser.parse_args()
 
+    # Never crash on characters the terminal cannot show (e.g. emoji in some Windows consoles)
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
     print("=" * 60)
     print("Movie Review Sentiment Classifier (Unigram vs. Bigram)")
     print("=" * 60)
@@ -119,7 +132,7 @@ def main():
     try:
         models = load_models(MODEL_PATHS)
         print("Models loaded successfully from 'models/'.\n")
-    except FileNotFoundError as err:
+    except (FileNotFoundError, RuntimeError) as err:
         print(f"[Error] {err}")
         return
 
@@ -131,6 +144,13 @@ def main():
         compare_models(models, args.review.strip())
         return
 
+    try:
+        run_menu(models)
+    except EOFError:  # input closed (e.g. Ctrl+Z / Ctrl+D)
+        print("\nExiting Sentiment Classifier. Goodbye!")
+
+
+def run_menu(models):
     while True:
         print("\nChoose mode:")
         print("  [1] Unigram Model")
@@ -165,4 +185,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:  # Ctrl+C at any point
+        print("\nExiting Sentiment Classifier. Goodbye!")

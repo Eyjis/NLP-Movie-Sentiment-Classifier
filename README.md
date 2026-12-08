@@ -181,7 +181,7 @@ Agreement: Both models predict [Positive].
 
 ## How to Run Locally
 
-Tested with Python 3.13 on Linux. The models were saved with scikit-learn 1.9.1, which is pinned in `requirements.txt`.
+**Requires Python 3.11 or newer** (check with `python --version`): the models were saved with scikit-learn 1.9.1, which is pinned in `requirements.txt` and is not available for Python 3.10 or older. Tested with Python 3.13; scikit-learn 1.9.1 has ready-made packages for Windows, macOS and Linux on Python 3.11 to 3.14.
 
 1. **Install dependencies:**
    ```bash
