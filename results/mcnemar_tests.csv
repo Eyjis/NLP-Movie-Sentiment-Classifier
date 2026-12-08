@@ -1,0 +1,3 @@
+comparison,fixed by B,broken by B,net gain,p_value
+Unigram (delivered) -> Bigram (delivered),22,6,16,0.0037
+Unigram (same settings) -> Bigram (delivered),22,9,13,0.0294

@@ -1,9 +1,8 @@
+import argparse
 import os
-import warnings
+
 import joblib
 import numpy as np
-
-warnings.filterwarnings("ignore", category=UserWarning)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATHS = {
@@ -52,6 +51,10 @@ def predict_review(model, text):
 
     feature_names = vectorizer.get_feature_names_out()
     nonzero_indices = X.nonzero()[1]
+    if len(nonzero_indices) == 0:
+        # None of the words were seen in training: the model has no evidence,
+        # so report "Unknown" instead of the 50/50 tie-break label.
+        label = "Unknown"
     if len(nonzero_indices) > 0:
         log_odds = (
             classifier.feature_log_prob_[pos_idx, nonzero_indices]
@@ -77,12 +80,38 @@ def predict_review(model, text):
 
 def display_result(title, result):
     print(f"\n--- {title} ---")
-    print(f"Sentiment    : {result['label']} ({result['confidence']:.2f}% confidence)")
+    if result["label"] == "Unknown":
+        print("Sentiment    : Unknown (no word in this text was seen during training)")
+    else:
+        print(f"Sentiment    : {result['label']} ({result['confidence']:.2f}% confidence)")
     print(f"Probabilities: Positive = {result['pos_prob']:.2f}% | Negative = {result['neg_prob']:.2f}%")
     print(f"Key Features : {', '.join(result['top_cues'])}")
 
 
+def compare_models(models, review):
+    res_u = predict_review(models["unigram"], review)
+    res_b = predict_review(models["bigram"], review)
+    display_result("Unigram Model", res_u)
+    display_result("Bigram Model", res_b)
+
+    print("\n--- Comparison Summary ---")
+    if res_u["label"] == res_b["label"]:
+        print(f"Agreement: Both models predict [{res_b['label']}].")
+    else:
+        print(
+            f"Disagreement: Unigram predicts [{res_u['label']}] "
+            f"while Bigram predicts [{res_b['label']}]."
+        )
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Label a movie review as Positive or Negative.")
+    parser.add_argument(
+        "--review",
+        help='Classify one review and exit, e.g. python app.py --review "A brilliant film."',
+    )
+    args = parser.parse_args()
+
     print("=" * 60)
     print("Movie Review Sentiment Classifier (Unigram vs. Bigram)")
     print("=" * 60)
@@ -92,6 +121,14 @@ def main():
         print("Models loaded successfully from 'models/'.\n")
     except FileNotFoundError as err:
         print(f"[Error] {err}")
+        return
+
+    if args.review is not None:
+        if not args.review.strip():
+            print("Review text cannot be empty.")
+            return
+        print(f"Review: {args.review.strip()}")
+        compare_models(models, args.review.strip())
         return
 
     while True:
@@ -124,19 +161,7 @@ def main():
             display_result("Bigram Model", res_b)
 
         elif choice == "3":
-            res_u = predict_review(models["unigram"], review)
-            res_b = predict_review(models["bigram"], review)
-            display_result("Unigram Model", res_u)
-            display_result("Bigram Model", res_b)
-
-            print("\n--- Comparison Summary ---")
-            if res_u["label"] == res_b["label"]:
-                print(f"Agreement: Both models predict [{res_b['label']}].")
-            else:
-                print(
-                    f"Disagreement: Unigram predicts [{res_u['label']}] "
-                    f"while Bigram predicts [{res_b['label']}]."
-                )
+            compare_models(models, review)
 
 
 if __name__ == "__main__":
