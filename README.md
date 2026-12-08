@@ -40,7 +40,7 @@ Course project for **CS1763 Natural Language Processing**, Al-Baha University (P
 
 **Cleaning.** Lower-casing, keeping only letters, digits and apostrophes, and collapsing spaces. The result is saved as the `clean_text` column of `data/cleaned_dataset.csv`. The models apply `CountVectorizer` to the original text, which already lower-cases and ignores punctuation; training them on `clean_text` instead gives the same test accuracy (82.00% and 86.00%).
 
-**Split.** One stratified 80/20 split with **random seed 42**: 1,600 training reviews (800 / 800) and 400 test reviews (200 / 200). The split is saved in `data/train_test_split.csv`, and the model notebook checks that it uses exactly this split.
+**Split.** One stratified 80/20 split with **random seed 42**: 1,600 training reviews (800 / 800) and 400 test reviews (200 / 200). The split is saved in `data/train_test_split.csv`, and both model notebooks check that they use exactly this split.
 
 ![Dataset Analysis](results/dataset_analysis.png)
 
@@ -55,7 +55,7 @@ Course project for **CS1763 Natural Language Processing**, Al-Baha University (P
 | **Unigram (same settings)** | single words | Exactly the bigram settings below. Only the n-gram range differs (one-change experiment) |
 | **Bigram (delivered)** | single words + word pairs | `CountVectorizer(ngram_range=(1, 2), binary=True)`, `MultinomialNB(alpha=1.0)` |
 
-* The bigram settings were chosen with **5-fold cross-validation on the training data only**, from a grid of 36 settings (`min_df`, stop words, binary vs. counts, `alpha`). See `data/bigram_experiment_results.csv`.
+* The bigram settings were chosen in `bigram_model.ipynb` with **5-fold cross-validation on the training data only**, from a grid of 36 settings (`min_df`, stop words, binary vs. counts, `alpha`). See `data/bigram_experiment_results.csv`.
 * The **test set was used only for the final scores**. No setting was chosen by looking at test results.
 * The two delivered models differ in more than the n-gram range (counting and smoothing too). The **same settings** unigram model removes those differences, so its gap to the bigram model measures the effect of bigram features alone.
 
@@ -163,11 +163,11 @@ Agreement: Both models predict [Positive].
 │   ├── unigram_model.pkl                         # Trained Unigram pipeline (vectorizer + Naive Bayes)
 │   └── bigram_model.pkl                          # Trained Bigram pipeline (vectorizer + Naive Bayes)
 ├── notebooks/
-│   ├── data_cleaning.ipynb                       # Data check, cleaning, dataset statistics, saved split
-│   ├── data_baseline_and_models.ipynb            # Split check, baseline, tuning, models, significance, features
-│   ├── evaluation.ipynb                          # Metrics table and confusion matrices
-│   ├── error_analysis.ipynb                      # Automatic and manual error analysis
-│   └── bigram_model.ipynb                        # Original Colab notebook where the bigram settings were first tuned
+│   ├── data_cleaning.ipynb                       # 1. Data check, cleaning, statistics, saved split, dataset source
+│   ├── bigram_model.ipynb                        # 2. Bigram tuning (CV), bigram model and its predictions
+│   ├── baseline_unigram_and_comparison.ipynb     # 3. Baseline, unigram models, one-change test, significance, features
+│   ├── evaluation.ipynb                          # 4. Metrics table and confusion matrices
+│   └── error_analysis.ipynb                      # 5. Automatic and manual error analysis
 └── results/
     ├── results_summary.csv                       # CV and test scores of all four models
     ├── mcnemar_tests.csv                         # Significance tests
@@ -188,14 +188,15 @@ Tested with Python 3.13 on Linux. The models were saved with scikit-learn 1.9.1,
    pip install -r requirements.txt
    ```
 
-2. **Reproduce all results from scratch** (about 6 minutes; run in this order):
+2. **Reproduce all results from scratch** (about 7 minutes; run in this order):
    ```bash
    jupyter nbconvert --to notebook --execute --inplace notebooks/data_cleaning.ipynb
-   jupyter nbconvert --to notebook --execute --inplace notebooks/data_baseline_and_models.ipynb
+   jupyter nbconvert --to notebook --execute --inplace notebooks/bigram_model.ipynb
+   jupyter nbconvert --to notebook --execute --inplace notebooks/baseline_unigram_and_comparison.ipynb
    jupyter nbconvert --to notebook --execute --inplace notebooks/evaluation.ipynb
    jupyter nbconvert --to notebook --execute --inplace notebooks/error_analysis.ipynb
    ```
-   You can also open the notebooks in Jupyter and choose *Run All* in the same order. `data_cleaning.ipynb` downloads the corpus with NLTK, checks and cleans it, and saves the split. `data_baseline_and_models.ipynb` checks the split, trains and saves the models, and writes the prediction files used by the last two notebooks.
+   You can also open the notebooks in Jupyter and choose *Run All* in the same order. Each notebook reads the files written by the ones before it (see the next section), so the order matters.
 
 3. **Launch the prediction tool:**
    ```bash
@@ -206,7 +207,32 @@ Tested with Python 3.13 on Linux. The models were saved with scikit-learn 1.9.1,
    python app.py --review "A brilliant film with wonderful acting and a moving story."
    ```
 
-`notebooks/bigram_model.ipynb` is kept as the original record of the bigram tuning. It runs on Google Colab with Google Drive; `data_baseline_and_models.ipynb` repeats the same grid and gives the same results without Colab. `error_analysis_sample_20_annotated.csv` was written by hand from `error_analysis_sample_20.csv`.
+---
+
+## How the Files Connect
+
+Only `data_cleaning.ipynb` downloads the corpus. Every later step reads the files written by the step before it, and the two model notebooks check that they use exactly the saved split.
+
+```mermaid
+flowchart TD
+    NLTK[("NLTK movie_reviews corpus")] --> DC["data_cleaning.ipynb (step 1)"]
+    DC --> CD["data/cleaned_dataset.csv<br/>data/train_test_split.csv"]
+    CD --> BG["bigram_model.ipynb (step 2)"]
+    BG --> BO["models/bigram_model.pkl<br/>data/bigram_predictions.csv<br/>data/bigram_experiment_results.csv"]
+    CD --> CMP["baseline_unigram_and_comparison.ipynb (step 3)"]
+    BO --> CMP
+    CMP --> UO["models/unigram_model.pkl<br/>data/unigram_predictions.csv<br/>data/baseline_predictions.csv<br/>results/results_summary.csv"]
+    UO --> EV["evaluation.ipynb (step 4)"]
+    BO --> EV
+    UO --> EA["error_analysis.ipynb (step 5)"]
+    BO --> EA
+    CD --> EA
+    MAN["data/error_analysis_sample_20_annotated.csv<br/>written by hand"] --> EA
+    UO --> APP["app.py (prediction tool)"]
+    BO --> APP
+```
+
+`error_analysis_sample_20_annotated.csv` is the only file written by hand: the team read the 20 reviews in `error_analysis_sample_20.csv` and added an error type and a reason to each.
 
 ---
 
@@ -219,4 +245,4 @@ Tested with Python 3.13 on Linux. The models were saved with scikit-learn 1.9.1,
 ---
 
 ## AI Tool Declaration
-We used Claude (Anthropic) to review this repository against the course requirements, to write `notebooks/data_baseline_and_models.ipynb`, to remove sample and failed cells and fix file names and paths in the data-cleaning, evaluation and error-analysis notebooks, to update `app.py`, and to draft this README. Every number above comes from running the code in this repository. We are responsible for the content and quality of the submitted work.
+We used Claude (Anthropic) to review this repository against the course requirements, to write `notebooks/baseline_unigram_and_comparison.ipynb`, to connect the notebooks so each reads the previous step's files (removing sample, failed and Google Drive cells and fixing file names and paths in the data-cleaning, bigram, evaluation and error-analysis notebooks), to update `app.py`, and to draft this README. Every number above comes from running the code in this repository. We are responsible for the content and quality of the submitted work.
