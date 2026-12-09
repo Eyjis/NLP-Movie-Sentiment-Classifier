@@ -50,7 +50,7 @@ Course project for **CS1763 Natural Language Processing**, Al-Baha University (P
 
 | Model | Features | Settings |
 | :--- | :--- | :--- |
-| **Majority baseline** | none | Always predicts the most common training label (`negative`, since the training data is balanced) |
+| **Majority baseline** | none | Always predicts the most common training label. The training data is balanced (800 / 800), so the tie goes to the first label alphabetically: `negative` |
 | **Unigram (delivered)** | single words, raw counts | `CountVectorizer()`, `MultinomialNB(alpha=2.0)` |
 | **Unigram (same settings)** | single words | Exactly the bigram settings below. Only the n-gram range differs (one-change experiment) |
 | **Bigram (delivered)** | single words + word pairs | `CountVectorizer(ngram_range=(1, 2), binary=True)`, `MultinomialNB(alpha=1.0)` |
@@ -84,7 +84,7 @@ Precision, recall and F1 are macro averages over the two classes.
 Naive Bayes features that point most strongly to each class (bigram model, features seen in at least 20 training reviews; full lists in `results/top_features.csv`):
 
 * **Positive:** *is terrific, outstanding, finest, marvelous, magnificent, everything from, the finest, of war, wonderfully, is great*
-* **Negative:** *this mess, ludicrous, not funny, as bad, boring and, turkey, waste of, insulting, stupidity, idiotic*
+* **Negative:** *this mess, ludicrous, not funny, as bad, boring and, turkey, waste of, insulting, idiotic, stupidity*
 
 Pairs like *not funny* and *waste of* cannot be represented by single-word features.
 
@@ -131,7 +131,7 @@ Key Features : and moving (+1.89), brilliant film (+1.33), brilliant (+1.02), wo
 Agreement: Both models predict [Positive].
 ```
 
-**One thing that does not work:** *"I expected to hate it, but honestly it was not bad."* is labelled **Negative** by both models (Unigram 84.46%, Bigram 91.06%). The words *hate* and *bad* outweigh the negation, which a bag of words and word pairs cannot fully capture.
+**One thing that does not work:** *"I expected to hate it, but honestly it was not bad."* is labelled **Negative** by both models (Unigram 84.46%, Bigram 91.06%). The tool's *Key Features* show why: the single word *bad* pulls strongly towards negative in both models (−1.15 and −0.73), and the bigram model also reads *but honestly* (−1.16) and *expected to* (−0.63) as negative. The pair *not bad* is almost neutral in the bigram model (+0.02), so the negation does not cancel *bad*. Word pairs capture some negation (*not funny* is strongly negative), but not all of it.
 
 ---
 
@@ -181,12 +181,18 @@ Agreement: Both models predict [Positive].
 
 ## How to Run Locally
 
-**Requires Python 3.11 or newer** (check with `python --version`): the models were saved with scikit-learn 1.9.1, which is pinned in `requirements.txt` and is not available for Python 3.10 or older. Tested with Python 3.13; scikit-learn 1.9.1 has ready-made packages for Windows, macOS and Linux on Python 3.11 to 3.14.
+**Requires Python 3.11 or newer** (check with `python --version`): the models were saved with scikit-learn 1.9.1, which is pinned in `requirements.txt` and is not available for Python 3.10 or older. scikit-learn 1.9.1 has ready-made packages for Windows, macOS and Linux on Python 3.11 to 3.14.
 
-1. **Install dependencies:**
+Tested from a fresh copy of this repository on Python 3.11, 3.12 and 3.13, with the newest libraries and with older ones (NumPy 1.26, pandas 2.1): every notebook runs without errors and gives the same predictions and results.
+
+1. **Install dependencies** in a clean virtual environment, so other Python projects on your computer cannot interfere:
    ```bash
-   pip install -r requirements.txt
+   python -m venv .venv
+   .venv\Scripts\activate             # Windows (Command Prompt)
+   source .venv/bin/activate          # macOS / Linux
+   python -m pip install -r requirements.txt
    ```
+   On Windows, if `python` is not recognised, use `py` instead. If `jupyter` is not recognised in the next step, write `python -m jupyter` instead of `jupyter`.
 
 2. **Reproduce all results from scratch** (about 7 minutes; run in this order):
    ```bash
@@ -245,4 +251,4 @@ flowchart TD
 ---
 
 ## AI Tool Declaration
-We used Claude (Anthropic) to review this repository against the course requirements, to write `notebooks/baseline_unigram_and_comparison.ipynb`, to connect the notebooks so each reads the previous step's files (removing sample, failed and Google Drive cells and fixing file names and paths in the data-cleaning, bigram, evaluation and error-analysis notebooks), to update `app.py`, and to draft this README. Every number above comes from running the code in this repository. We are responsible for the content and quality of the submitted work.
+We used Claude (Anthropic) to review this repository against the course requirements, to write `notebooks/baseline_unigram_and_comparison.ipynb`, to connect the notebooks so each reads the previous step's files (removing sample, failed and Google Drive cells and fixing file names and paths in the data-cleaning, bigram, evaluation and error-analysis notebooks), to add step-by-step explanations and read-only checks to the bigram notebook, to update `app.py` (the `--review` option, the "Unknown" result and handling of wrong input), and to draft this README. Every number above comes from running the code in this repository. We are responsible for the content and quality of the submitted work.
